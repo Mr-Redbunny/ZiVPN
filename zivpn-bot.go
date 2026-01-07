@@ -120,6 +120,32 @@ func handleMessage(bot *tgbotapi.BotAPI, msg *tgbotapi.Message, config *BotConfi
 		return
 	}
 
+	// --- Link Detection ---
+	hasLink := false
+	if msg.Entities != nil {
+		for _, entity := range msg.Entities {
+			if entity.Type == "url" || entity.Type == "text_link" {
+				hasLink = true
+				break
+			}
+		}
+	}
+
+	// Fallback regex check if entities are not conclusive
+	if !hasLink {
+		match, _ := regexp.MatchString(`https?://`, msg.Text)
+		if match {
+			hasLink = true
+		}
+	}
+
+	if hasLink {
+		reply := tgbotapi.NewMessage(msg.Chat.ID, "Terima kasih, link Anda telah kami terima")
+		bot.Send(reply)
+		return // Stop further processing
+	}
+	// --- End of Link Detection ---
+
 	// Handle Document Upload (Restore)
 	if msg.Document != nil && msg.From.ID == config.AdminID {
 		if state, exists := userStates[msg.From.ID]; exists && state == "waiting_restore_file" {
